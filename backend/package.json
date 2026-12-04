@@ -13,7 +13,9 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --runInBand --coverage",
     "check": "npm run test:coverage",
-    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.js"
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.js",
+    "demo:seed": "node --env-file-if-exists=.env scripts/seed-demo.js",
+    "demo:reset": "node --env-file-if-exists=.env scripts/seed-demo.js --reset"
   },
   "dependencies": {
     "cors": "^2.8.5",
