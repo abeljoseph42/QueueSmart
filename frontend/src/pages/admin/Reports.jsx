@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getQueueActivity } from '../../api/reports'
+import { downloadQueueActivityCsv, getQueueActivity } from '../../api/reports'
 import { listServices } from '../../api/services'
 import { formatCentral } from '../user/appointmentTime'
 import { toFailure } from './adminErrors'
@@ -25,6 +25,7 @@ export default function Reports() {
   const [filters, setFilters] = useState(emptyFilters)
   const [formError, setFormError] = useState('')
   const [state, setState] = useState({ loading: true, report: null, failure: null })
+  const [download, setDownload] = useState({ busy: false, failure: null })
 
   useEffect(() => {
     listServices().then(setServiceOptions, () => setServicesFailed(true))
@@ -41,7 +42,18 @@ export default function Reports() {
 
   function runReport(next) {
     setState((current) => ({ ...current, loading: true, failure: null }))
+    setDownload({ busy: false, failure: null })
     setFilters(next)
+  }
+
+  async function downloadCsv() {
+    setDownload({ busy: true, failure: null })
+    try {
+      await downloadQueueActivityCsv(filters)
+      setDownload({ busy: false, failure: null })
+    } catch (error) {
+      setDownload({ busy: false, failure: reportFailure(error) })
+    }
   }
 
   function updateField(event) {
@@ -101,7 +113,17 @@ export default function Reports() {
         {formError && <p className="field-error reports__form-error" role="alert">{formError}</p>}
         {servicesFailed && <p className="reports__form-error reports__note">The service list could not be loaded, so only All services is available.</p>}
       </form>
-      <p className="reports__note">Dates use Central Time and include the whole day.</p>
+      <div className="reports__toolbar">
+        <p className="reports__note">Dates use Central Time and include the whole day.</p>
+        <button type="button" className="button-secondary" onClick={downloadCsv} disabled={loading || !report || download.busy}>
+          {download.busy ? 'Preparing CSV…' : 'Download CSV'}
+        </button>
+      </div>
+      {download.failure && (
+        <p className="field-error reports__download-error" role="alert">
+          CSV download failed: {download.failure.text}{download.failure.login && <> <Link to="/login">Log in</Link></>}
+        </p>
+      )}
 
       <p className="reports__note" role="status">{loading ? 'Loading report…' : ''}</p>
       {failure && (
