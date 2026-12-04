@@ -4,6 +4,7 @@ import NotificationList from '../../components/notifications/NotificationList'
 import { getDashboard } from '../../api/user'
 import { listMyNotifications } from '../../api/appointments'
 import { statusLabel } from '../../api/queue'
+import { describeEstimate } from './queueEstimate'
 import './UserDashboard.css'
 
 const statusPath = (serviceId) =>
@@ -133,7 +134,7 @@ export default function UserDashboard() {
                   </div>
                   <div className="dashboard-stat">
                     <dt>Estimated wait</dt>
-                    <dd>{queue.estimatedWaitMinutes} min</dd>
+                    <dd>{describeEstimate(queue).short}</dd>
                   </div>
                 </dl>
 
