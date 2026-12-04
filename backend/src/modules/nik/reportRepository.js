@@ -29,7 +29,21 @@ function createReportRepository(db) {
     );
   }
 
-  return { listQueueParticipation };
+  function listReportServices(serviceId = null) {
+    return db.prepare(`
+        SELECT
+        service.id AS serviceId,
+        service.name AS serviceName,
+        service.expected_duration_minutes AS expectedDurationMinutes,
+        queue.status AS queueStatus
+        FROM service
+        JOIN queue ON queue.service_id = service.id
+        WHERE (? IS NULL OR service.id = ?)
+        ORDER BY service.name, service.id
+    `).all(serviceId, serviceId);
+}
+
+  return { listQueueParticipation, listReportServices };
 }
 
 module.exports = { createReportRepository };
