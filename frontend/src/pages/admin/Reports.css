@@ -24,3 +24,7 @@
 @media (max-width: 900px) {
   .reports__filters { grid-template-columns: 1fr; }
 }
+.reports__results--stale { opacity: 0.55; transition: opacity 0.2s; }
+.reports__failure { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+.reports__failure .field-error { margin: 0; }
+.reports__empty { margin: 0 0 1.5rem; color: var(--color-muted); }

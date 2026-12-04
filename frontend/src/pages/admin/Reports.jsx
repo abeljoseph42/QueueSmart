@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { getQueueActivity } from '../../api/reports'
 import { listServices } from '../../api/services'
 import { formatCentral } from '../user/appointmentTime'
-import { describeError } from './adminErrors'
+import { toFailure } from './adminErrors'
 import './Reports.css'
 
 const emptyFilters = { serviceId: '', from: '', to: '' }
@@ -10,28 +11,36 @@ const emptyFilters = { serviceId: '', from: '', to: '' }
 const minutes = (value) => (value == null ? '—' : `${value.toFixed(1)} min`)
 const time = (value) => (value ? formatCentral(value) : '—')
 
+function reportFailure(error) {
+  if (error?.status === 404) return { text: 'That service was not found. Choose another service or reset the filters.', login: false }
+  if (error?.status === 403) return { text: 'Only administrators can view reports. Log in with an admin account.', login: true }
+  if (error?.status === 400) return { text: `These filters could not be used. ${error.message}`, login: false }
+  return toFailure(error)
+}
+
 export default function Reports() {
   const [serviceOptions, setServiceOptions] = useState([])
+  const [servicesFailed, setServicesFailed] = useState(false)
   const [form, setForm] = useState(emptyFilters)
   const [filters, setFilters] = useState(emptyFilters)
   const [formError, setFormError] = useState('')
-  const [state, setState] = useState({ loading: true, report: null, error: '' })
+  const [state, setState] = useState({ loading: true, report: null, failure: null })
 
   useEffect(() => {
-    listServices().then(setServiceOptions, () => setServiceOptions([]))
+    listServices().then(setServiceOptions, () => setServicesFailed(true))
   }, [])
 
   useEffect(() => {
     let active = true
     getQueueActivity(filters).then(
-      (report) => { if (active) setState({ loading: false, report, error: '' }) },
-      (error) => { if (active) setState({ loading: false, report: null, error: describeError(error) }) },
+      (report) => { if (active) setState({ loading: false, report, failure: null }) },
+      (error) => { if (active) setState({ loading: false, report: null, failure: reportFailure(error) }) },
     )
     return () => { active = false }
   }, [filters])
 
   function runReport(next) {
-    setState((current) => ({ ...current, loading: true, error: '' }))
+    setState((current) => ({ ...current, loading: true, failure: null }))
     setFilters(next)
   }
 
@@ -55,7 +64,7 @@ export default function Reports() {
     runReport({ ...emptyFilters })
   }
 
-  const { loading, report, error } = state
+  const { loading, report, failure } = state
 
   return (
     <section className="reports" aria-labelledby="reports-heading">
@@ -90,12 +99,24 @@ export default function Reports() {
           <button type="button" className="button-secondary" onClick={resetFilters} disabled={loading}>Reset</button>
         </div>
         {formError && <p className="field-error reports__form-error" role="alert">{formError}</p>}
+        {servicesFailed && <p className="reports__form-error reports__note">The service list could not be loaded, so only All services is available.</p>}
       </form>
       <p className="reports__note">Dates use Central Time and include the whole day.</p>
 
-      {loading && <p className="reports__note" role="status">Loading report…</p>}
-      {error && <p className="field-error" role="alert">{error}</p>}
-      {report && <ReportResults report={report} />}
+      <p className="reports__note" role="status">{loading ? 'Loading report…' : ''}</p>
+      {failure && (
+        <div className="card reports__failure" role="alert">
+          <p className="field-error">{failure.text}</p>
+          {failure.login
+            ? <Link className="button" to="/login">Log in</Link>
+            : <button type="button" className="button-secondary" onClick={() => runReport({ ...filters })}>Try again</button>}
+        </div>
+      )}
+      {report && (
+        <div className={loading ? 'reports__results reports__results--stale' : 'reports__results'} aria-busy={loading}>
+          <ReportResults report={report} />
+        </div>
+      )}
     </section>
   )
 }
@@ -106,6 +127,7 @@ function ReportResults({ report }) {
 
   return (
     <>
+      {summary.entryCount === 0 && <p className="card reports__empty">No visits match these filters. Try a wider date range or another service.</p>}
 
       <section className="reports__metrics" aria-label="Report summary">
         <article className="card reports__metric">
@@ -132,6 +154,9 @@ function ReportResults({ report }) {
 
       <section className="card reports__section" aria-labelledby="reports-services-heading">
         <h2 id="reports-services-heading">Activity by service</h2>
+        {services.length === 0 ? (
+          <p className="reports__note">No services have been created yet.</p>
+        ) : (
         <div className="reports__table-wrap">
           <table className="reports__table">
             <thead>
@@ -162,10 +187,14 @@ function ReportResults({ report }) {
             </tbody>
           </table>
         </div>
+        )}
       </section>
 
       <section className="card reports__section" aria-labelledby="reports-entries-heading">
         <h2 id="reports-entries-heading">Participation records</h2>
+        {entries.length === 0 ? (
+          <p className="reports__note">No visits to show.</p>
+        ) : (
         <div className="reports__table-wrap">
           <table className="reports__table">
             <thead>
@@ -194,6 +223,7 @@ function ReportResults({ report }) {
             </tbody>
           </table>
         </div>
+        )}
       </section>
     </>
   )
