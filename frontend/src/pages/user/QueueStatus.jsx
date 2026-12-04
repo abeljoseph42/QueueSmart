@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { listServices } from '../../api/services'
 import { getMyQueueHistory, getMyQueues, leaveQueue, statusLabel } from '../../api/queue'
+import { describeEstimate } from './queueEstimate'
+import { fixtureQueueData } from './queueStatusFixtures'
 import './QueueStatus.css'
 
 const statusSteps = ['Joined', 'Waiting', 'Almost Ready', 'Served']
@@ -11,6 +13,9 @@ const REFRESH_MS = 10000
 export default function QueueStatus() {
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedId = searchParams.get('service')
+  // Dev-only preview of the ETA states before the live API is ready, e.g. ?fixture=historical.
+  const fixtureName = import.meta.env.DEV ? searchParams.get('fixture') : null
+  const fixture = useMemo(() => fixtureQueueData(fixtureName), [fixtureName])
 
   const [services, setServices] = useState([])
   const [myQueues, setMyQueues] = useState({})
@@ -23,10 +28,11 @@ export default function QueueStatus() {
   const previousQueues = useRef({})
 
   const loadData = useCallback(async () => {
+    if (fixture) return fixture
     const list = await listServices()
     const queues = await getMyQueues(list)
     return { list, queues }
-  }, [])
+  }, [fixture])
 
   
   const apply = useCallback(({ list, queues }) => {
@@ -86,6 +92,7 @@ export default function QueueStatus() {
   const service = services.find(s => s.id === currentId)
   const status = current ? statusLabel(current.position) : null
   const currentStep = status ? statusSteps.indexOf(status) : -1
+  const estimate = describeEstimate(current)
 
   async function handleLeave() {
     if (!currentId || isBusy) return
@@ -130,6 +137,11 @@ export default function QueueStatus() {
           You are not logged in. <Link to="/login">Log in</Link> to see your queue status.
         </p>
       )}
+      {fixture && (
+        <p className="queue-status-update" role="status">
+          Preview with fixture data. Nothing here comes from the server.
+        </p>
+      )}
       {error && <p className="queue-status-update is-error" role="alert">{error}</p>}
       {notice && <p className="queue-status-update is-almost" role="status">{notice}</p>}
 
@@ -157,6 +169,11 @@ export default function QueueStatus() {
             </p>
           )}
 
+          <div className={`queue-status-eta card${estimate.isNext ? ' is-next' : ''}`} aria-live="polite">
+            <p className="queue-status-eta-headline">{estimate.headline}</p>
+            {estimate.note && <p className="queue-status-eta-note">{estimate.note}</p>}
+          </div>
+
           <div className="queue-status-grid">
             <div className="queue-status-stat card">
               <p className="queue-status-label">Current position</p>
@@ -164,7 +181,7 @@ export default function QueueStatus() {
             </div>
             <div className="queue-status-stat card">
               <p className="queue-status-label">Estimated wait</p>
-              <p className="queue-status-value">{current.estimatedWaitMinutes} min</p>
+              <p className="queue-status-value">{estimate.isNext ? '0 min' : estimate.short}</p>
             </div>
             <div className="queue-status-stat card">
               <p className="queue-status-label">Status</p>
@@ -197,9 +214,11 @@ export default function QueueStatus() {
 
           <div className="queue-status-actions">
             <button type="button" className="button-secondary" onClick={refresh}>Refresh</button>
-            <button type="button" className="queue-status-leave" onClick={handleLeave} disabled={isBusy}>
-              {isBusy ? 'Leaving…' : 'Leave Queue'}
-            </button>
+            {!fixture && (
+              <button type="button" className="queue-status-leave" onClick={handleLeave} disabled={isBusy}>
+                {isBusy ? 'Leaving…' : 'Leave Queue'}
+              </button>
+            )}
             <Link to="/join-queue" className="button button-secondary">Back to Join Queue</Link>
           </div>
         </>

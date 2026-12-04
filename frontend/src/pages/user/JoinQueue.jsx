@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { friendlyError, isAvailable, listServices } from '../../api/services'
 import { getMyQueues, joinQueue, leaveQueue, statusLabel } from '../../api/queue'
+import { describeEstimate } from './queueEstimate'
 import './JoinQueue.css'
 
 export default function JoinQueue() {
@@ -85,7 +86,7 @@ export default function JoinQueue() {
       setMyQueues(current => ({ ...current, [selectedService.id]: status }))
       setMessage({
         type: 'success',
-        text: `You joined ${selectedService.name}. You are #${status.position} with about ${status.estimatedWaitMinutes} min to wait.`,
+        text: `You joined ${selectedService.name}. You are #${status.position}. ${describeEstimate(status).headline}.`,
       })
     } catch (error) {
       handleError(error)
@@ -172,7 +173,7 @@ export default function JoinQueue() {
                   <div>
                     <dt>{joined ? 'Estimated wait' : 'Priority'}</dt>
                     <dd className={joined ? undefined : 'join-queue-capitalize'}>
-                      {joined ? `${joined.estimatedWaitMinutes} min` : service.priority}
+                      {joined ? describeEstimate(joined).short : service.priority}
                     </dd>
                   </div>
                 </dl>
@@ -194,7 +195,7 @@ export default function JoinQueue() {
                 </div>
                 <div>
                   <dt>Estimated wait</dt>
-                  <dd>{myStatus.estimatedWaitMinutes} min</dd>
+                  <dd>{describeEstimate(myStatus).short}</dd>
                 </div>
                 <div>
                   <dt>Status</dt>
