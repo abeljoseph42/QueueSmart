@@ -185,3 +185,28 @@
 .queue-status-leave:hover {
   background: #8f1c13;
 }
+.queue-status-eta {
+  margin-bottom: 1.5rem;
+  border-left: 4px solid var(--color-primary);
+}
+
+.queue-status-eta.is-next {
+  border-left-color: #2e7d32;
+}
+
+.queue-status-eta-headline {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.queue-status-eta.is-next .queue-status-eta-headline {
+  color: #2e7d32;
+}
+
+.queue-status-eta-note {
+  margin: 0.35rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.95rem;
+}
