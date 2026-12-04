@@ -1,0 +1,18 @@
+.reports__header { margin-bottom: 1.75rem; }
+.reports__header .eyebrow { margin: 0 0 0.5rem; }
+.reports__header h1 { margin-bottom: 0.5rem; }
+.reports__header > p:last-child { margin: 0; color: var(--color-muted); }
+.reports__metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.reports__metric h2 { margin: 0 0 0.75rem; font-size: 0.95rem; color: var(--color-muted); }
+.reports__metric p { margin: 0; font-size: 1.75rem; font-weight: 700; }
+.reports__section { margin-bottom: 1.5rem; }
+.reports__section h2 { margin: 0 0 1rem; font-size: 1.125rem; }
+.reports__table-wrap { overflow-x: auto; }
+.reports__table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.reports__table th,
+.reports__table td { padding: 0.6rem 0.75rem; text-align: left; border-bottom: 1px solid #e4e7ec; white-space: nowrap; }
+.reports__table thead th { color: var(--color-muted); font-weight: 600; }
+.reports__table tbody th { font-weight: 600; }
+@media (max-width: 900px) {
+  .reports__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
