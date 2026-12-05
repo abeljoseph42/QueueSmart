@@ -17,6 +17,44 @@ export function hasSession() {
   return Boolean(sessionStorage.getItem(TOKEN_KEY))
 }
 
+export async function apiDownload(path) {
+  const headers = new Headers()
+  const token = sessionStorage.getItem(TOKEN_KEY)
+
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+
+  let response
+
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, { headers })
+  } catch {
+    throw new Error(
+      'Cannot connect to QueueSmart. Check that the backend is running.',
+    )
+  }
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      clearSession()
+    }
+
+    const payload = await response.json().catch(() => ({}))
+    const error = new Error(
+      payload.error?.message || 'The download failed.',
+    )
+
+    error.status = response.status
+    error.code = payload.error?.code
+    error.details = payload.error?.details
+
+    throw error
+  }
+
+  return response.blob()
+}
+
 export async function apiRequest(
   path,
   { method = 'GET', body, authenticated = true } = {},

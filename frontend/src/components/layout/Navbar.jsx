@@ -16,6 +16,7 @@ const adminLinks = [
   ['/admin', 'Admin'],
   ['/admin/services', 'Services'],
   ['/admin/queues', 'Manage Queues'],
+  ['/admin/reports', 'Reports'],
 ]
 
 const guestLinks = [
