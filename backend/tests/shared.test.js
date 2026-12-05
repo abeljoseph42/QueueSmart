@@ -62,8 +62,10 @@ test('auth contracts normalize emails and reject invalid credentials', () => {
 
 test('shared output models and parameter contracts', () => {
   expect(c.queueEntry.parse(entry)).toEqual(entry);
-  expect(c.queueStatus.parse({ entry, position: 1, estimatedWaitMinutes: 0 }).position).toBe(1);
-  expect(c.queueStatus.safeParse({ entry, position: 0, estimatedWaitMinutes: -1 }).success).toBe(false);
+  expect(c.queueStatus.parse({ entry, position: 1, estimatedWaitMinutes: 0, estimateSource: 'historical' }).position).toBe(1);
+  expect(c.queueStatus.safeParse({ entry, position: 0, estimatedWaitMinutes: -1, estimateSource: 'configured' }).success).toBe(false);
+  expect(c.queueStatus.safeParse({ entry, position: 1, estimatedWaitMinutes: 0, estimateSource: 'guess' }).success).toBe(false);
+  expect(c.queueStatus.safeParse({ entry, position: 1, estimatedWaitMinutes: 0 }).success).toBe(false);
   expect(c.entryParams.safeParse({ serviceId: '', entryId: 'e1' }).success).toBe(false);
   expect(c.queueState.safeParse({ isOpen: 'true' }).success).toBe(false);
   expect(c.reorder.safeParse({ position: 0 }).success).toBe(false);

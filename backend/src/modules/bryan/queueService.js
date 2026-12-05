@@ -6,7 +6,7 @@ const { EVENTS } = require('../../shared/events');
 
 const metadata = new WeakMap();
 function metaFor(store) {
-  if (!metadata.has(store)) metadata.set(store, { order: new Map(), near: new Set() });
+  if (!metadata.has(store)) metadata.set(store, { order: new Map(), near: new Set(), statusProvider: null });
   return metadata.get(store);
 }
 
@@ -58,10 +58,17 @@ function orderedQueue(store, serviceId) {
     entry: c.queueEntry.parse(entry),
     position: i + 1,
     estimatedWaitMinutes: i * service.expectedDurationMinutes,
+    estimateSource: 'configured',
   }));
 }
 
+function setStatusProvider(store, provider) {
+  metaFor(store).statusProvider = provider;
+}
+
 function queueStatusFor(store, entry) {
+  const { statusProvider } = metaFor(store);
+  if (statusProvider) return statusProvider(entry);
   return orderedQueue(store, entry.serviceId).find(status => status.entry.id === entry.id);
 }
 
@@ -135,5 +142,5 @@ function leaveQueue({ store, events }, { serviceId, userId }) {
   return { entry: publicEntry };
 }
 
-module.exports = { findService, findActiveEntry, waitingEntries, orderedQueue, queueStatusFor,
+module.exports = { findService, findActiveEntry, waitingEntries, orderedQueue, queueStatusFor, setStatusProvider,
   checkNearEvents, setQueueOrder, moveEntry, joinQueue, requireActiveEntry, getMyStatus, leaveQueue };

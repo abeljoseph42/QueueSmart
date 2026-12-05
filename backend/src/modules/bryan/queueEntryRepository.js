@@ -5,6 +5,10 @@ const TERMINAL_STATUSES = Object.freeze(['served', 'canceled']);
 const HISTORY_DEFAULT_LIMIT = 20;
 const HISTORY_MAX_LIMIT = 100;
 
+const ETA_HISTORY_DAYS = 30;
+const ETA_HISTORY_LIMIT = 20;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 const toEntry = row => row && {
   id: row.id,
   queueId: row.queue_id,
@@ -105,6 +109,16 @@ function createQueueEntryRepository(db, { now = () => new Date() } = {}) {
     `).all(userId, clampLimit(limit), Math.max(0, Number.isInteger(offset) ? offset : 0)).map(toEntry);
   }
 
+  function listRecentServed(queueId, conn = db) {
+    const since = new Date(now().getTime() - ETA_HISTORY_DAYS * DAY_MS).toISOString();
+    return conn.prepare(`
+      SELECT * FROM queue_entry
+      WHERE queue_id = ? AND status = 'served' AND finished_at >= ?
+      ORDER BY finished_at DESC, id DESC
+      LIMIT ?
+    `).all(queueId, since, ETA_HISTORY_LIMIT).map(toEntry).reverse();
+  }
+
   function pageHistory({ userId, status, limit, page = 1 } = {}, conn = db) {
     const size = clampLimit(limit);
     const number = Number.isInteger(page) && page > 0 ? page : 1;
@@ -133,11 +147,11 @@ function createQueueEntryRepository(db, { now = () => new Date() } = {}) {
 
   return {
     findById, findWaiting, listWaiting, recalculatePositions, insertWaiting, finishEntry, updatePriority,
-    countByStatus, listHistory, pageHistory,
+        countByStatus, listHistory, pageHistory, listRecentServed,
   };
 }
 
 module.exports = {
-  ENTRY_STATUSES, TERMINAL_STATUSES, HISTORY_DEFAULT_LIMIT, HISTORY_MAX_LIMIT,
+  ETA_HISTORY_DAYS, ETA_HISTORY_LIMIT, ENTRY_STATUSES, TERMINAL_STATUSES, HISTORY_DEFAULT_LIMIT, HISTORY_MAX_LIMIT,
   createQueueEntryRepository,
 };
