@@ -6,7 +6,7 @@ const { createQueueRepository, assertJoinable } = require('../abel/queueReposito
 const { LEVEL_TO_PRIORITY, PRIORITY_TO_LEVEL } = require('../abel/serviceManager');
 const { checkNearEvents, setQueueOrder } = require('./queueService');
 const { createQueueEntryRepository } = require('./queueEntryRepository');
-
+const { createWaitEstimator, estimateWait } = require('./waitEstimator');
 const PRIORITY_LEVELS = Object.freeze([0, 1, 2]);
 const NEAR_POSITIONS = 2;
 
@@ -22,6 +22,7 @@ function createQueueEntryService({ db, store, events, notifications, now }) {
   const entries = createQueueEntryRepository(db, { now });
   const services = createServiceRepository(db);
   const queues = createQueueRepository(db);
+  const estimator = createWaitEstimator({ entries });
 
   function toA3Entry(entry, serviceId, canceledAs = 'left') {
     return {
@@ -34,12 +35,18 @@ function createQueueEntryService({ db, store, events, notifications, now }) {
     };
   }
 
-  function toA3Status(entry, service) {
+  function toA3Status(entry, service, perPerson = estimator.perPersonFor(entry.queueId, service.expectedDurationMinutes)) {
     return {
       entry: toA3Entry(entry, service.id),
       position: entry.position,
-      estimatedWaitMinutes: (entry.position - 1) * service.expectedDurationMinutes,
+      ...estimateWait(entry.position, perPerson),
     };
+  }
+
+  function statusForEntry(a3Entry) {
+    const entry = entries.findById(a3Entry.id);
+    if (entry?.status !== 'waiting') return undefined;
+    return toA3Status(entry, services.findById(a3Entry.serviceId));
   }
 
   function mirror(a3Entry) {
@@ -250,8 +257,9 @@ function createQueueEntryService({ db, store, events, notifications, now }) {
 
   function adminQueueByService(serviceId) {
     const { service, queue } = queueForService(serviceId);
+    const perPerson = estimator.perPersonFor(queue.id, service.expectedDurationMinutes);
     return entries.listWaiting(queue.id)
-      .map(entry => ({ ...toA3Status(entry, service), userName: nameOf(entry.userId) }));
+      .map(entry => ({ ...toA3Status(entry, service, perPerson), userName: nameOf(entry.userId) }));
   }
 
   function serveNextByService(admin, serviceId) {
@@ -283,7 +291,7 @@ function createQueueEntryService({ db, store, events, notifications, now }) {
     setEntryPriority, setPriorityInTransaction, getEntryStats, listMyQueueHistory, listQueueHistory,
     joinByService, leaveByService, statusByService,
     adminQueueByService, serveNextByService, setPriorityByService, removeByService,
-    hydrate, settled, toA3Entry,
+    hydrate, settled, toA3Entry, statusForEntry,
   };
 }
 

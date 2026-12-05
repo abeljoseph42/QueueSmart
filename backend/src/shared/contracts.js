@@ -29,7 +29,7 @@ const service = createService.extend({ id, isOpen: z.boolean(), isActive: z.bool
 const queueEntry = z.object({ id, serviceId: id, userId: id, priority,
   joinedAt: z.iso.datetime(), status: z.enum(['waiting', 'served', 'left', 'removed']) });
 const queueStatus = z.object({ entry: queueEntry, position: z.number().int().min(1),
-  estimatedWaitMinutes: z.number().int().min(0) });
+  estimatedWaitMinutes: z.number().int().min(0), estimateSource: z.enum(['historical', 'configured']) });
 const historyRecord = z.object({ id, entryId: id, userId: id, serviceId: id,
   joinedAt: z.iso.datetime(), endedAt: z.iso.datetime(), outcome: z.enum(['served', 'left', 'removed']) });
 const notification = z.object({ id, userId: id, entryId: id,
